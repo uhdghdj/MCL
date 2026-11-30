@@ -1,4 +1,3 @@
-
 /* ==========================================================
    MCL — MODERN EVERYDAY WEAR
    Editorial storefront / RTL
@@ -808,4 +807,16 @@ html.winter-drop-active .winter-countdown-colon { font-size: clamp(2rem, 6vw, 3.
   .size-chart-table th, .size-chart-table td { padding: 7px 5px; }
   .whatsapp-confirmation-note { padding: 10px 12px; }
   .whatsapp-confirmation-note p { font-size: .68rem; }
+}
+
+
+/* Automatic buy-four offer */
+.offer-message { padding: 11px 13px; border: 1px solid rgba(17,17,17,.16); border-inline-start: 4px solid var(--lime-dark); background: rgba(216,255,53,.18); color: var(--ink); font-size: .76rem; font-weight: 700; line-height: 1.7; }
+.product-offer-message { margin: -7px 0 19px; }
+.cart-offer-message { margin: 0 0 10px; }
+.ci-promo { display: block; margin: 4px 0 7px; color: #167447; font-size: .64rem; font-weight: 700; line-height: 1.5; }
+body.is-english .ci-promo { direction: ltr; }
+@media (max-width: 680px) {
+  .offer-message { padding: 9px 10px; font-size: .72rem; }
+  .product-offer-message { margin: -5px 0 14px; }
 }
