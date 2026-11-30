@@ -1230,8 +1230,8 @@ document.addEventListener('DOMContentLoaded', loadPromoBanner);
 async function loadPromoBanner() {
   const el = getElem('promoBannerText');
   if (!el) return;
-  const ar = 'اشتري 4 منتجات واحصل على خصم 50% على الأقل سعرًا!';
-  const en = 'Buy 4 items and get 50% off the cheapest item!';
+  const ar = 'اشتري 4 منتجات واحصل على خصم 50%!';
+  const en = 'Buy 4 items and get 50% off!';
   el.setAttribute('data-ar', ar);
   el.setAttribute('data-en', en);
   el.textContent = MCL_LANG === 'en' ? en : ar;
