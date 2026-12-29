@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -16,20 +17,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="store.css">
-<style>
-  .offer-message { border: 1px solid #d7bd75; background: rgba(215,189,117,.12); color: inherit; border-radius: 10px; padding: 11px 13px; margin: 12px 0; font-size: .9rem; line-height: 1.6; }
-  .cart-offer-message { margin: 14px 16px 6px; white-space: pre-line; }
-  .cart-item-saving { display: block; margin-top: 4px; color: #a57c24; font-size: .75rem; white-space: nowrap; }
-  .cart-shipping-select { margin: 10px 16px; }
-  .delivery-estimate { margin: 8px 0 12px; color: var(--text-muted, #777); font-size: .85rem; line-height: 1.5; }
-</style>
+
 </head>
 <body>
 
 <div class="announcement-bar">
   <div class="container announcement-inner">
-    <span id="promoBannerText" data-ar="الشحن مجاني عند شراء قطعتين بالضبط فقط! واشتري 4 منتجات واحصل على خصم 50% على القطعة الرابعة." data-en="Free shipping when you buy exactly 2 items! Buy 4 and get 50% off the fourth item.">الشحن مجاني عند شراء قطعتين بالضبط فقط! واشتري 4 منتجات واحصل على خصم 50% على القطعة الرابعة.</span>
-    <span class="announcement-dot">•</span>
     <span data-ar="الدفع عند الاستلام متاح" data-en="Cash on delivery available">الدفع عند الاستلام متاح</span>
   </div>
 </div>
@@ -110,25 +103,7 @@
     </div>
   </div>
 </section>
-
-  <section class="winter-countdown" id="winterCountdown" data-target-time="2026-10-01T23:00:00+03:00" aria-labelledby="winterCountdownTitle">
-    <div class="container winter-countdown-inner">
-      <div class="winter-countdown-copy">
-        <span class="winter-countdown-kicker" data-ar="قريبًا" data-en="COMING SOON">COMING SOON</span>
-        <h2 id="winterCountdownTitle" data-ar="مجموعة الشتاء" data-en="WINTER DROP">WINTER DROP</h2>
-        <p data-ar="النهارده · ١١ مساءً بتوقيت القاهرة" data-en="TONIGHT · 11 PM CAIRO TIME">TONIGHT · 11 PM CAIRO TIME</p>
-      </div>
-      <div class="winter-countdown-timer" role="timer" aria-label="Time remaining until the Winter Drop">
-        <div class="winter-countdown-unit"><strong id="winterHours">00</strong><span data-ar="ساعة" data-en="HRS">HRS</span></div>
-        <span class="winter-countdown-colon" aria-hidden="true">:</span>
-        <div class="winter-countdown-unit"><strong id="winterMinutes">00</strong><span data-ar="دقيقة" data-en="MIN">MIN</span></div>
-        <span class="winter-countdown-colon" aria-hidden="true">:</span>
-        <div class="winter-countdown-unit"><strong id="winterSeconds">00</strong><span data-ar="ثانية" data-en="SEC">SEC</span></div>
-      </div>
-    </div>
-  </section>
-
-  <div class="ticker" aria-hidden="true">
+<div class="ticker" aria-hidden="true">
     <div class="ticker-track">
       <span>LESS NOISE. MORE YOU.</span><i>✳</i><span>MADE FOR EVERYDAY.</span><i>✳</i><span>LESS NOISE. MORE YOU.</span><i>✳</i><span>MADE FOR EVERYDAY.</span><i>✳</i>
     </div>
@@ -209,8 +184,8 @@
       </nav>
 
       <section class="footer-newsletter" aria-labelledby="newsletterTitle">
-        <h2 id="newsletterTitle" data-ar="اشترك ليصلك كل جديد وعروض حصرية!" data-en="Join For Exclusive Email Offers!">Join For Exclusive Email Offers!</h2>
-        <p data-ar="اكتب بريدك الإلكتروني ليصلك أحدث العروض والمنتجات الجديدة." data-en="Enter your email to receive the latest offers and new products.">Enter your email to receive the latest offers and new products.</p>
+        <h2 id="newsletterTitle" data-ar="اشترك ليصلك كل جديد من MCL!" data-en="Join For Store Updates!">Join For Store Updates!</h2>
+        <p data-ar="اكتب بريدك الإلكتروني ليصلك أحدث الأخبار والمنتجات الجديدة." data-en="Enter your email to receive the latest updates and new products.">Enter your email to receive the latest updates and new products.</p>
         <form class="newsletter-form" onsubmit="handleNewsletterSubscribe(event)">
           <label class="sr-only" for="newsletterEmail" data-ar="عنوان البريد الإلكتروني" data-en="Email address">Email address</label>
           <input id="newsletterEmail" type="email" autocomplete="email" required placeholder="Enter email address" data-placeholder-ar="أدخل بريدك الإلكتروني" data-placeholder-en="Enter email address">
@@ -252,7 +227,6 @@
       <h2 class="pm-title" id="pmName"></h2>
       <div class="pm-price-wrap" id="pmPrice"></div>
       <p class="pm-description" id="pmDesc"></p>
-      <div class="offer-message product-offer-message" id="productOfferMessage" role="status" aria-live="polite"></div>
       <div class="pm-section" id="pmColorsWrap"><label class="pm-label"><span data-ar="اللون:" data-en="Color:">اللون:</span> <span id="selectedColorName" class="active-label"></span></label><div class="color-options" id="pmColors"></div></div>
       <div class="pm-section" id="pmSizesWrap"><label class="pm-label"><span data-ar="المقاس:" data-en="Size:">المقاس:</span> <span id="selectedSizeName" class="active-label"></span></label><div class="size-options" id="pmSizes"></div></div><div class="pm-section size-chart-wrap" id="sizeChartWrap" hidden><button type="button" class="size-chart-link" id="sizeChartBtn" onclick="openSizeChart()" data-ar="دليل المقاسات | Size Chart" data-en="دليل المقاسات | Size Chart">دليل المقاسات | Size Chart</button></div>
       <div class="pm-section"><label class="pm-label" data-ar="الكمية:" data-en="Quantity:">الكمية:</label><div class="quantity-control"><button type="button" onclick="changeQty(-1)">−</button><span id="pmQty">1</span><button type="button" onclick="changeQty(1)">+</button></div></div>
@@ -266,11 +240,9 @@
 <div class="drawer-backdrop" id="cartOverlay" onclick="closeCart()"></div>
 <aside class="cart-drawer" id="cartDrawer" aria-label="سلة التسوق">
   <div class="drawer-header"><h3><span data-ar="سلة التسوق" data-en="Shopping cart">سلة التسوق</span> <span class="drawer-count">(<span id="cartCount">0</span>)</span></h3><button class="icon-btn" onclick="closeCart()" aria-label="إغلاق">&times;</button></div>
-  <div class="drawer-body" id="cartItems"><div class="offer-message cart-offer-message" id="cartOfferMessage" role="status" aria-live="polite" hidden></div><div id="cartProductItems"></div></div>
-  <div class="drawer-footer" id="cartFoot">
-    <div class="coupon-box"><div class="coupon-input-wrap"><input type="text" id="couponInput" placeholder="كود الخصم" data-placeholder-ar="كود الخصم" data-placeholder-en="Discount code" autocomplete="off"><button class="btn btn-secondary" onclick="applyCoupon()" data-ar="تطبيق" data-en="Apply">تطبيق</button></div><div class="coupon-msg" id="couponMsg"></div></div>
-    <div class="form-group cart-shipping-select"><label for="cartGovernorateSelect" data-ar="المحافظة لحساب الشحن" data-en="Choose governorate for shipping">المحافظة لحساب الشحن</label><select id="cartGovernorateSelect" onchange="onGovernorateChange(this.value)"><option value="" data-ar="اختر المحافظة" data-en="Select governorate">اختر المحافظة</option><option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="الإسكندرية">الإسكندرية</option><option value="القليوبية">القليوبية</option><option value="الدقهلية">الدقهلية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="الغربية">الغربية</option><option value="البحيرة">البحيرة</option><option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="بني سويف">بني سويف</option><option value="الفيوم">الفيوم</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option><option value="مطروح">مطروح</option><option value="الوادي الجديد">الوادي الجديد</option></select></div>
-    <div class="order-summary"><div class="summary-line"><span data-ar="المجموع" data-en="Subtotal">المجموع</span><span id="sumSubtotal">0 ج.م</span></div><div class="summary-line discount-line" id="discountLine" style="display:none;"><span id="discountLabel" data-ar="الخصم" data-en="Discount">الخصم</span><span id="sumDiscount">- 0 ج.م</span></div><div class="summary-line"><span data-ar="الشحن" data-en="Shipping">الشحن</span><span id="sumShipping">125–135 ج.م</span></div><div class="summary-line total-line"><span data-ar="الإجمالي" data-en="Total">الإجمالي</span><span id="sumTotal">0 ج.م</span></div></div>
+  <div class="drawer-body" id="cartItems"><div id="cartProductItems"></div></div>
+  <div class="drawer-footer" id="cartFoot"><div class="form-group cart-shipping-select"><label for="cartGovernorateSelect" data-ar="المحافظة لحساب الشحن" data-en="Choose governorate for shipping">المحافظة لحساب الشحن</label><select id="cartGovernorateSelect" onchange="onGovernorateChange(this.value)"><option value="" data-ar="اختر المحافظة" data-en="Select governorate">اختر المحافظة</option><option value="القاهرة">القاهرة</option><option value="الجيزة">الجيزة</option><option value="الإسكندرية">الإسكندرية</option><option value="القليوبية">القليوبية</option><option value="الدقهلية">الدقهلية</option><option value="الشرقية">الشرقية</option><option value="المنوفية">المنوفية</option><option value="الغربية">الغربية</option><option value="البحيرة">البحيرة</option><option value="كفر الشيخ">كفر الشيخ</option><option value="دمياط">دمياط</option><option value="بورسعيد">بورسعيد</option><option value="الإسماعيلية">الإسماعيلية</option><option value="السويس">السويس</option><option value="بني سويف">بني سويف</option><option value="الفيوم">الفيوم</option><option value="المنيا">المنيا</option><option value="أسيوط">أسيوط</option><option value="سوهاج">سوهاج</option><option value="قنا">قنا</option><option value="الأقصر">الأقصر</option><option value="أسوان">أسوان</option><option value="البحر الأحمر">البحر الأحمر</option><option value="شمال سيناء">شمال سيناء</option><option value="جنوب سيناء">جنوب سيناء</option><option value="مطروح">مطروح</option><option value="الوادي الجديد">الوادي الجديد</option></select></div>
+    <div class="order-summary"><div class="summary-line"><span data-ar="المجموع" data-en="Subtotal">المجموع</span><span id="sumSubtotal">0 ج.م</span></div><div class="summary-line"><span data-ar="الشحن" data-en="Shipping">الشحن</span><span id="sumShipping">125–135 ج.م</span></div><div class="summary-line total-line"><span data-ar="الإجمالي" data-en="Total">الإجمالي</span><span id="sumTotal">0 ج.م</span></div></div>
     <p class="delivery-estimate" data-ar="مدة التوصيل: من 3 إلى 5 أيام" data-en="Delivery time: 3–5 days">مدة التوصيل: من 3 إلى 5 أيام</p>
     <button class="btn btn-primary btn-block" onclick="openCheckout()" data-ar="المتابعة لإتمام الطلب" data-en="Continue to checkout">المتابعة لإتمام الطلب <span>←</span></button>
   </div>
@@ -318,7 +290,6 @@
 
       <div class="order-summary checkout-order-summary" id="checkoutSummary" aria-live="polite">
         <div class="summary-line"><span data-ar="المجموع" data-en="Subtotal">المجموع</span><span id="checkoutSubtotal">0 ج.م</span></div>
-        <div class="summary-line discount-line" id="checkoutDiscountLine" style="display:none;"><span id="checkoutDiscountLabel" data-ar="الخصم" data-en="Discount">الخصم</span><span id="checkoutDiscount">- 0 ج.م</span></div>
         <div class="summary-line"><span data-ar="الشحن" data-en="Shipping">الشحن</span><span id="checkoutShipping">اختر المحافظة</span></div>
         <div class="summary-line total-line"><span data-ar="الإجمالي" data-en="Total">الإجمالي</span><span id="checkoutTotal">0 ج.م</span></div>
       </div>
