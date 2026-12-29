@@ -1,4 +1,5 @@
 
+
 /* ==========================================================
    MCL STORE - LOGIC & SUPABASE INTEGRATION
    ========================================================== */
@@ -13,17 +14,12 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 const STORE_CONFIG = {
   SHIPPING_CAIRO_GIZA: 125,      // مصاريف الشحن داخل القاهرة والجيزة بالجنيه
   SHIPPING_OTHER_GOVS: 135,      // مصاريف الشحن لبقية المحافظات بالجنيه
-  PROMO_DISCOUNT_TYPE: "percentage",
-  PROMO_DISCOUNT_VALUE: 10,  // يتم تحديثه من الداشبورد (store_settings)
-  PROMO_MIN_QTY: 2,
-  PROMO_ENABLED: true,
   LOW_STOCK_LIMIT: 5             // حد التنبيه بانخفاض المخزون
 };
 
 let selectedGovernorate = localStorage.getItem('mcl_governorate') || '';
 
 function getShippingCost(governorate, subtotal, items = cart) {
-  if (isFreeShippingEligible(items)) return 0;
   if (!governorate) return null;
   const gov = String(governorate).trim();
   const hasReducedShipping = ['القاهرة', 'الجيزة', 'الإسكندرية', 'Cairo', 'Giza', 'Alexandria'].some(g => gov.includes(g));
@@ -71,7 +67,6 @@ let activeQuantity = 1;
 let activeCategory = 'all';
 let MCL_LANG = localStorage.getItem('mcl_language') || 'ar';
 
-let appliedCouponData = null;
 
 // تحميل السلة من localStorage
 let cart = [];
@@ -316,8 +311,6 @@ function renderGrid() {
     const coverImage = images.find(i => i.is_cover) || images[0];
     const imageSource = coverImage ? coverImage.image_url : getFallbackImage(p);
     const totalStock = calculateProductStock(p.id);
-    const hasDiscount = p.compare_at_price && p.compare_at_price > p.selling_price;
-    const discountPercent = hasDiscount ? Math.round(((p.compare_at_price - p.selling_price) / p.compare_at_price) * 100) : 0;
     const colors = productColorsMap[p.id] || [];
 
     return `
@@ -325,7 +318,6 @@ function renderGrid() {
         <div class="card-image-box">
           <div class="card-badges">
             ${p.is_featured ? `<span class="badge badge-featured">${tr('مميز', 'Featured')}</span>` : ''}
-            ${hasDiscount ? `<span class="badge badge-discount">-${discountPercent}%</span>` : ''}
             ${totalStock === 0 ? `<span class="badge badge-out">${tr('نفذت الكمية', 'Sold out')}</span>` : ''}
           </div>
           ${imageSource 
@@ -337,7 +329,6 @@ function renderGrid() {
           <h3 class="card-title">${p.name}</h3>
           <div class="card-prices">
             <span class="price-current">${formatEGP(p.selling_price)}</span>
-            ${hasDiscount ? `<span class="price-old">${formatEGP(p.compare_at_price)}</span>` : ''}
           </div>
           ${colors.length ? `
             <div class="card-colors">
@@ -361,12 +352,6 @@ function openProductDetails(productId) {
   getElem('pmName').textContent = prod.name;
   getElem('pmCategory').textContent = (prod.category_name || prod.collection || 'MCL ESSENTIALS').toString().toUpperCase();
   getElem('pmDesc').textContent = prod.description || 'لا يوجد وصف إضافي لهذا المنتج.';
-
-  const hasDiscount = prod.compare_at_price && prod.compare_at_price > prod.selling_price;
-  getElem('pmPrice').innerHTML = `
-    <span class="price-current" style="font-size: 1.5rem;">${formatEGP(prod.selling_price)}</span>
-    ${hasDiscount ? `<span class="price-old">${formatEGP(prod.compare_at_price)}</span>` : ''}
-  `;
 
   // المعرض
   const images = productImagesMap[prod.id] || [];
@@ -429,7 +414,6 @@ function openProductDetails(productId) {
   if (sizeChartWrap) sizeChartWrap.hidden = !(isPantsProduct(prod) || isTopProduct(prod));
 
   updateVariantStatus();
-  updateOfferMessages();
   openModal('productModal');
 }
 
@@ -462,7 +446,6 @@ function selectSize(sizeId) {
 function changeQty(diff) {
   activeQuantity = Math.max(1, activeQuantity + diff);
   getElem('pmQty').textContent = activeQuantity;
-  updateOfferMessages();
 }
 
 function getActiveVariant() {
@@ -610,15 +593,12 @@ function renderCartDrawer() {
         <p>سلة التسوق فارغة حاليًا</p>
       </div>`;
     foot.style.display = 'none';
-    updateOfferMessages();
-    calculateTotals();
+      calculateTotals();
     return;
   }
 
   foot.style.display = 'block';
-  const cartOffer = appliedCouponData ? null : calculateBulkOffer();
   container.innerHTML = cart.map((item, idx) => {
-    const itemSaving = cartOffer ? (cartOffer.discountByCartIndex[idx] || 0) : 0;
     return `
     <div class="cart-item">
       ${item.image_url 
@@ -634,7 +614,7 @@ function renderCartDrawer() {
         </div>
         <span class="ci-remove" onclick="removeCartItem(${idx})">إزالة</span>
       </div>
-      <div class="ci-price">${formatEGP(item.unit_price * item.quantity)}${itemSaving > 0 ? `<small class="cart-item-saving">${tr('خصم القطعة الرابعة:', 'Fourth-item discount:')} -${formatEGP(itemSaving)}</small>` : ''}</div>
+      <div class="ci-price">${formatEGP(item.unit_price * item.quantity)}</div>
     </div>
   `;
   }).join('');
@@ -668,332 +648,31 @@ function removeCartItem(index) {
   showToast('تم حذف المنتج من السلة');
 }
 
-const BULK_OFFER = Object.freeze({
-  groupSize: 4,
-  discountRate: 0.5
-});
-
-const FREE_SHIPPING_MIN_QTY = 2;
-
-function getCartUnitCount(items = cart) {
-  return items.reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0);
-}
-
-function isFreeShippingEligible(items = cart) {
-  return getCartUnitCount(items) === FREE_SHIPPING_MIN_QTY;
-}
-
-// كل وحدة منتج تُحسب على حدة؛ الشحن لا يدخل في قائمة المنتجات المؤهلة.
-function calculateBulkOffer(items = cart) {
-  const units = [];
-  items.forEach((item, cartIndex) => {
-    const qty = Math.max(0, Number(item.quantity) || 0);
-    const price = Math.max(0, Number(item.unit_price) || 0);
-    for (let unit = 0; unit < qty; unit += 1) {
-      units.push({ cartIndex, unitPrice: price, productName: item.product_name || tr('منتج', 'Product') });
-    }
-  });
-
-  units.sort((a, b) => a.unitPrice - b.unitPrice || a.cartIndex - b.cartIndex);
-  const discountByCartIndex = {};
-  const discountedUnitCountByCartIndex = {};
-  const discountDetails = [];
-
-  for (let start = 0; start + BULK_OFFER.groupSize <= units.length; start += BULK_OFFER.groupSize) {
-    const cheapestUnit = units[start];
-    const amount = cheapestUnit.unitPrice * BULK_OFFER.discountRate;
-    discountByCartIndex[cheapestUnit.cartIndex] = (discountByCartIndex[cheapestUnit.cartIndex] || 0) + amount;
-    discountedUnitCountByCartIndex[cheapestUnit.cartIndex] = (discountedUnitCountByCartIndex[cheapestUnit.cartIndex] || 0) + 1;
-    discountDetails.push({
-      cartIndex: cheapestUnit.cartIndex,
-      productName: cheapestUnit.productName,
-      amount,
-      unitPrice: cheapestUnit.unitPrice
-    });
-  }
-
-  return {
-    unitCount: units.length,
-    discountAmount: discountDetails.reduce((sum, item) => sum + item.amount, 0),
-    discountByCartIndex,
-    discountedUnitCountByCartIndex,
-    discountDetails,
-    qualifyingGroups: discountDetails.length
-  };
-}
-
-function updateOfferMessages(bulkOffer = calculateBulkOffer(), couponIsActive = Boolean(appliedCouponData)) {
-  const cartMessage = getElem('cartOfferMessage');
-  const productMessage = getElem('productOfferMessage');
-  const count = bulkOffer.unitCount;
-  const nextGroupCount = BULK_OFFER.groupSize - (count % BULK_OFFER.groupSize);
-
-  if (cartMessage) {
-    let bulkMessage;
-    if (!count) {
-      bulkMessage = tr(
-        'اشتري 4 منتجات واحصل على خصم 50% على القطعة الرابعة! أضف 4 منتجات لتفعيل العرض.',
-        'Buy 4 products and get 50% off the fourth item! Add 4 products to unlock the offer.'
-      );
-    } else if (count < BULK_OFFER.groupSize) {
-      bulkMessage = tr(
-        `أضف ${nextGroupCount} منتجات أخرى لتحصل على خصم 50% على القطعة الرابعة.`,
-        `Add ${nextGroupCount} more ${nextGroupCount === 1 ? 'product' : 'products'} to get 50% off the fourth item.`
-      );
-    } else if (couponIsActive) {
-      bulkMessage = tr(
-        'العرض التلقائي مؤهل، لكن لا يتراكم مع الكوبون المطبق.',
-        'The automatic offer is unlocked, but does not stack with the applied coupon.'
-      );
-    } else {
-      const names = [...new Set(bulkOffer.discountDetails.map(item => item.productName))];
-      const itemsText = names.join('، ');
-      bulkMessage = tr(
-        `تم تفعيل العرض تلقائيًا على القطعة الرابعة${itemsText ? ` (${itemsText})` : ''}. وفّرت ${formatEGP(bulkOffer.discountAmount)}.`,
-        `Offer applied automatically to the fourth item${itemsText ? ` (${itemsText})` : ''}. You saved ${formatEGP(bulkOffer.discountAmount)}.`
-      );
-    }
-    const shippingMessage = count === FREE_SHIPPING_MIN_QTY
-      ? tr('✓ تم تفعيل الشحن المجاني: العرض لقطعتين بالضبط فقط.', '✓ Free shipping applied: this offer is for exactly 2 items only.')
-      : count < FREE_SHIPPING_MIN_QTY
-        ? tr(`أضف ${FREE_SHIPPING_MIN_QTY - count} قطعة أخرى ليكون الشحن مجانيًا عند قطعتين بالضبط.`, `Add ${FREE_SHIPPING_MIN_QTY - count} more ${FREE_SHIPPING_MIN_QTY - count === 1 ? 'item' : 'items'} for free shipping on exactly 2 items.`)
-        : tr('الشحن المجاني لقطعتين بالضبط فقط؛ طلبك أكثر من قطعتين، لذلك تُحسب رسوم الشحن.', 'Free shipping is for exactly 2 items only; your order has more than 2, so shipping is charged.');
-    cartMessage.textContent = `${bulkMessage}\n${shippingMessage}`;
-    cartMessage.hidden = false;
-  }
-
-  if (productMessage && activeProduct) {
-    const productQty = Math.max(1, Number(activeQuantity) || 1);
-    const projectedCount = count + productQty;
-    let bulkMessage;
-    if (projectedCount < BULK_OFFER.groupSize) {
-      const remaining = BULK_OFFER.groupSize - projectedCount;
-      bulkMessage = tr(
-        `أضف هذا المنتج إلى السلة، ثم أضف ${remaining} ${remaining === 1 ? 'منتجًا' : 'منتجات'} أخرى لتحصل على خصم 50% على القطعة الرابعة.`,
-        `Add this item, then ${remaining} more ${remaining === 1 ? 'product' : 'products'} to get 50% off the fourth item.`
-      );
-    } else if (couponIsActive) {
-      bulkMessage = tr(
-        'هذا العرض يُفعّل تلقائيًا عند إتمام شروطه، ولا يتراكم مع كوبون خصم آخر.',
-        'This offer activates automatically when eligible and does not stack with another coupon.'
-      );
-    } else {
-      bulkMessage = tr(
-        'بإضافة هذه الكمية سيتأهل طلبك للعرض: خصم 50% على القطعة الرابعة من كل 4 منتجات.',
-        'Adding this quantity makes your order eligible: 50% off the fourth item in every group of 4.'
-      );
-    }
-    const shippingMessage = projectedCount === FREE_SHIPPING_MIN_QTY
-      ? tr('✓ بإضافة هذه الكمية يصبح الشحن مجانيًا؛ العرض لقطعتين بالضبط فقط.', '✓ With this quantity, shipping is free; the offer is for exactly 2 items only.')
-      : projectedCount < FREE_SHIPPING_MIN_QTY
-        ? tr(`أضف ${FREE_SHIPPING_MIN_QTY - projectedCount} قطعة أخرى ليكون الشحن مجانيًا عند قطعتين بالضبط.`, `Add ${FREE_SHIPPING_MIN_QTY - projectedCount} more ${FREE_SHIPPING_MIN_QTY - projectedCount === 1 ? 'item' : 'items'} for free shipping on exactly 2 items.`)
-        : tr('الشحن المجاني متاح لقطعتين بالضبط فقط؛ هذه الكمية تتجاوز العرض.', 'Free shipping is available for exactly 2 items only; this quantity exceeds the offer.');
-    productMessage.textContent = `${bulkMessage}\n${shippingMessage}`;
-    productMessage.hidden = false;
-  }
-}
-
 function calculateTotals() {
   const subtotal = cart.reduce((acc, i) => acc + ((Number(i.unit_price) || 0) * (Number(i.quantity) || 0)), 0);
-  const bulkOffer = calculateBulkOffer();
-  let discountAmount = 0;
-  let promotionCode = null;
-  let discountDetails = [];
-
-  if (appliedCouponData) {
-    const eligibleSub = cart.reduce((acc, i) => {
-      const isEligible = !appliedCouponData.allowedProductIds || appliedCouponData.allowedProductIds.includes(i.product_id);
-      return isEligible ? acc + ((Number(i.unit_price) || 0) * (Number(i.quantity) || 0)) : acc;
-    }, 0);
-
-    if (eligibleSub > 0) {
-      if (appliedCouponData.discount_type === 'percentage') {
-        discountAmount = eligibleSub * (appliedCouponData.discount_value / 100);
-      } else {
-        discountAmount = appliedCouponData.discount_value;
-      }
-      if (appliedCouponData.maximum_discount_amount) {
-        discountAmount = Math.min(discountAmount, appliedCouponData.maximum_discount_amount);
-      }
-      discountAmount = Math.min(subtotal, eligibleSub, Math.max(0, discountAmount));
-      promotionCode = appliedCouponData.code || null;
-    }
-  } else if (bulkOffer.discountAmount > 0) {
-    discountAmount = Math.min(subtotal, bulkOffer.discountAmount);
-    promotionCode = 'BUY_4_GET_50_PERCENT_EVERY_4';
-    discountDetails = bulkOffer.discountDetails;
-  }
-
-  updateOfferMessages(bulkOffer, Boolean(appliedCouponData));
-
   const shippingCost = getShippingCost(selectedGovernorate, subtotal);
   const effectiveShipping = shippingCost !== null ? shippingCost : 0;
-  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const finalTotal = discountedSubtotal + effectiveShipping;
-  const shippingEstimate = isFreeShippingEligible()
-    ? formatEGP(0)
-    : `${formatEGP(STORE_CONFIG.SHIPPING_CAIRO_GIZA)} – ${formatEGP(STORE_CONFIG.SHIPPING_OTHER_GOVS)}`;
-  const totalEstimate = isFreeShippingEligible()
-    ? formatEGP(discountedSubtotal)
-    : `${formatEGP(discountedSubtotal + STORE_CONFIG.SHIPPING_CAIRO_GIZA)} – ${formatEGP(discountedSubtotal + STORE_CONFIG.SHIPPING_OTHER_GOVS)}`;
-
+  const finalTotal = subtotal + effectiveShipping;
+  const shippingEstimate = `${formatEGP(STORE_CONFIG.SHIPPING_CAIRO_GIZA)} – ${formatEGP(STORE_CONFIG.SHIPPING_OTHER_GOVS)}`;
+  const totalEstimate = `${formatEGP(subtotal + STORE_CONFIG.SHIPPING_CAIRO_GIZA)} – ${formatEGP(subtotal + STORE_CONFIG.SHIPPING_OTHER_GOVS)}`;
   const sumSubtotalEl = getElem('sumSubtotal');
   if (sumSubtotalEl) sumSubtotalEl.textContent = formatEGP(subtotal);
-
   const sumShippingEl = getElem('sumShipping');
-  if (sumShippingEl) {
-    sumShippingEl.textContent = shippingCost === null ? shippingEstimate : formatEGP(shippingCost);
-  }
-
+  if (sumShippingEl) sumShippingEl.textContent = shippingCost === null ? shippingEstimate : formatEGP(shippingCost);
   const sumTotalEl = getElem('sumTotal');
-  if (sumTotalEl) {
-    sumTotalEl.textContent = shippingCost === null ? totalEstimate : formatEGP(finalTotal);
-  }
-
-  const discountLine = getElem('discountLine');
-  if (discountLine) {
-    if (discountAmount > 0) {
-      discountLine.style.display = 'flex';
-      const discountLabel = getElem('discountLabel');
-      if (discountLabel) {
-        if (promotionCode === 'BUY_4_GET_50_PERCENT_EVERY_4' && discountDetails.length) {
-          const names = [...new Set(discountDetails.map(item => item.productName))].join('، ');
-          discountLabel.textContent = tr(`خصم القطعة الرابعة${names ? ` (${names})` : ''}`, `Fourth-item discount${names ? ` (${names})` : ''}`);
-        } else {
-          discountLabel.textContent = promotionCode === 'BUY_4_GET_50_PERCENT_EVERY_4'
-            ? tr('خصم 50% على القطعة الرابعة من كل 4 منتجات', '50% off the fourth item in every 4 products')
-            : tr('الخصم', 'Discount');
-        }
-      }
-      const sumDiscount = getElem('sumDiscount');
-      if (sumDiscount) sumDiscount.textContent = `- ${formatEGP(discountAmount)}`;
-    } else {
-      discountLine.style.display = 'none';
-    }
-  }
-
+  if (sumTotalEl) sumTotalEl.textContent = shippingCost === null ? totalEstimate : formatEGP(finalTotal);
   const checkoutSummary = getElem('checkoutSummary');
   if (checkoutSummary) checkoutSummary.hidden = false;
   const chkSubtotal = getElem('checkoutSubtotal');
   if (chkSubtotal) chkSubtotal.textContent = formatEGP(subtotal);
-  const chkDiscountLine = getElem('checkoutDiscountLine');
-  const chkDiscount = getElem('checkoutDiscount');
-  const chkDiscountLabel = getElem('checkoutDiscountLabel');
-  if (chkDiscountLabel) {
-    const names = [...new Set(discountDetails.map(item => item.productName))].join('، ');
-    chkDiscountLabel.textContent = promotionCode === 'BUY_4_GET_50_PERCENT_EVERY_4'
-      ? tr(`خصم القطعة الرابعة${names ? ` (${names})` : ''}`, `Fourth-item discount${names ? ` (${names})` : ''}`)
-      : tr('الخصم', 'Discount');
-  }
-  if (chkDiscountLine && chkDiscount) {
-    chkDiscountLine.style.display = discountAmount > 0 ? 'flex' : 'none';
-    if (discountAmount > 0) chkDiscount.textContent = `- ${formatEGP(discountAmount)}`;
-  }
   const chkShipping = getElem('checkoutShipping');
   if (chkShipping) chkShipping.textContent = shippingCost === null ? shippingEstimate : formatEGP(shippingCost);
   const chkTotal = getElem('checkoutTotal');
-  if (chkTotal) {
-    chkTotal.textContent = shippingCost === null ? totalEstimate : formatEGP(finalTotal);
-  }
-
-  window.CURRENT_ORDER_TOTALS = {
-    subtotal,
-    discountAmount,
-    promotionCode,
-    discountDetails,
-    discountByCartIndex: appliedCouponData ? {} : bulkOffer.discountByCartIndex,
-    shipping: effectiveShipping,
-    shippingCost,
-    finalTotal
-  };
+  if (chkTotal) chkTotal.textContent = shippingCost === null ? totalEstimate : formatEGP(finalTotal);
+  window.CURRENT_ORDER_TOTALS = { subtotal, discountAmount: 0, promotionCode: null, discountDetails: [], discountByCartIndex: {}, shipping: effectiveShipping, shippingCost, finalTotal };
 }
 
-// 9. تطبيق كود الخصم (Coupons)
-async function applyCoupon() {
-  const input = getElem('couponInput');
-  const code = (input.value || '').trim().toUpperCase();
-  const msgEl = getElem('couponMsg');
-
-  appliedCouponData = null;
-  renderCartDrawer();
-
-  if (!code) {
-    msgEl.textContent = '';
-    return;
-  }
-
-  try {
-    const { data: coupon, error } = await supabaseClient
-      .from('discounts')
-      .select('*')
-      .eq('code', code)
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (error || !coupon) {
-      msgEl.className = 'coupon-msg error';
-      msgEl.textContent = '❌ كود الخصم غير صحيح أو غير مفعل';
-      return;
-    }
-
-    const now = new Date();
-    if (coupon.starts_at && new Date(coupon.starts_at) > now) {
-      msgEl.className = 'coupon-msg error';
-      msgEl.textContent = '❌ هذا الكوبون لم يبدأ تفعيله بعد';
-      return;
-    }
-    if (coupon.expires_at && new Date(coupon.expires_at) < now) {
-      msgEl.className = 'coupon-msg error';
-      msgEl.textContent = '❌ انتهت صلاحية هذا الكوبون';
-      return;
-    }
-    if (coupon.usage_limit && (coupon.usage_count || 0) >= coupon.usage_limit) {
-      msgEl.className = 'coupon-msg error';
-      msgEl.textContent = '❌ تم استهلاك الحد الأقصى لاستخدام الكوبون';
-      return;
-    }
-
-    const currentSubtotal = cart.reduce((acc, i) => acc + (i.unit_price * i.quantity), 0);
-    if (coupon.minimum_order_amount && currentSubtotal < coupon.minimum_order_amount) {
-      msgEl.className = 'coupon-msg error';
-      msgEl.textContent = `❌ الحد الأدنى لتطبيق الخصم هو ${formatEGP(coupon.minimum_order_amount)}`;
-      return;
-    }
-
-    // التحقق إذا كان الكود مخصصًا لمنتجات معينة
-    const { data: allowedProducts } = await supabaseClient
-      .from('discount_products')
-      .select('product_id')
-      .eq('discount_id', coupon.id);
-
-    let allowedIds = null;
-    if (allowedProducts && allowedProducts.length > 0) {
-      allowedIds = allowedProducts.map(p => p.product_id);
-      const hasEligibleItem = cart.some(i => allowedIds.includes(i.product_id));
-      if (!hasEligibleItem) {
-        msgEl.className = 'coupon-msg error';
-        msgEl.textContent = '❌ هذا الكود لا ينطبق على المنتجات الموجودة في السلة';
-        return;
-      }
-    }
-
-    appliedCouponData = {
-      ...coupon,
-      allowedProductIds: allowedIds
-    };
-
-    msgEl.className = 'coupon-msg success';
-    msgEl.textContent = `✓ تم تطبيق الخصم: ${coupon.name}`;
-    renderCartDrawer();
-    showToast('تم تفعيل كود الخصم بنجاح');
-  } catch (err) {
-    console.error('خطأ أثناء التحقق من الكوبون:', err);
-    msgEl.className = 'coupon-msg error';
-    msgEl.textContent = 'حدث خطأ أثناء فحص الكود';
-  }
-}
-
-// 10. إتمام الطلب (Checkout & Order Submission)
+// 9. إتمام الطلب (Checkout & Order Submission)
 function openCheckout() {
   if (!cart.length) {
     showToast(tr('سلة التسوق فارغة', 'Cart is empty'));
@@ -1038,7 +717,7 @@ async function submitOrder(e) {
   const totals = {
     subtotal,
     discountAmount,
-    promotionCode: window.CURRENT_ORDER_TOTALS ? window.CURRENT_ORDER_TOTALS.promotionCode : null,
+    promotionCode: null,
     shipping: shippingCost,
     finalTotal: Math.max(0, subtotal - discountAmount) + shippingCost
   };
@@ -1065,8 +744,8 @@ async function submitOrder(e) {
     total_amount: totals.finalTotal,
     total_cost: totalCost,
     total_profit: totalProfit,
-    discount_id: appliedCouponData ? appliedCouponData.id : null,
-    discount_code: appliedCouponData ? appliedCouponData.code : totals.promotionCode,
+    discount_id: null,
+    discount_code: null,
     payment_method: 'cash_on_delivery',
     payment_status: 'pending',
     status: 'pending',
@@ -1153,18 +832,9 @@ async function submitOrder(e) {
       }
     }
 
-    // 4. تحديث عداد استخدام الكوبون
-    if (appliedCouponData) {
-      await supabaseClient
-        .from('discounts')
-        .update({ usage_count: (appliedCouponData.usage_count || 0) + 1 })
-        .eq('id', appliedCouponData.id);
-    }
-
     // 5. تصفير السلة وإنهاء الطلب
     cart = [];
     persistCart();
-    appliedCouponData = null;
     updateCartBadge();
     e.target.reset();
 
@@ -1250,39 +920,6 @@ function toggleLanguage() {
 // تشغيل المتجر عند جاهزية الصفحة
 document.addEventListener('DOMContentLoaded', initWinterCountdown);
 document.addEventListener('DOMContentLoaded', initStore);
-// حملة خصم الأربع قطع ثابتة في الواجهة؛ لا نحمّل إعداد البانر الترويجي القديم.
-
-// تحميل خصم البانر الأخضر من الداشبورد
-async function loadPromoBanner() {
-  try {
-    const { data } = await supabaseClient.from('store_settings').select('value').eq('key', 'promo_banner').maybeSingle();
-    if (!data || !data.value) return;
-    const v = data.value;
-    STORE_CONFIG.PROMO_ENABLED = v.enabled !== false;
-    const minQty = Number(v.min_qty);
-    STORE_CONFIG.PROMO_MIN_QTY = Number.isInteger(minQty) && minQty >= 1 ? minQty : 2;
-    STORE_CONFIG.PROMO_DISCOUNT_TYPE = v.discount_type === "fixed" ? "fixed" : "percentage";
-    const discountValue = Number(v.discount_value ?? v.percent ?? 0);
-    STORE_CONFIG.PROMO_DISCOUNT_VALUE = Number.isFinite(discountValue)
-      ? Math.max(0, STORE_CONFIG.PROMO_DISCOUNT_TYPE === "percentage" ? Math.min(100, discountValue) : discountValue)
-      : 0;
-    const el = document.getElementById('promoBannerText');
-    if (el) {
-      const dot = el.nextElementSibling;
-      if (!STORE_CONFIG.PROMO_ENABLED || !(v.text_ar || v.text_en)) {
-        el.style.display = 'none';
-        if (dot && dot.classList.contains('announcement-dot')) dot.style.display = 'none';
-      } else {
-        el.style.display = "";
-        if (dot && dot.classList.contains("announcement-dot")) dot.style.display = "";
-        el.setAttribute('data-ar', v.text_ar || v.text_en);
-        el.setAttribute('data-en', v.text_en || v.text_ar);
-        el.textContent = (typeof MCL_LANG !== 'undefined' && MCL_LANG === 'en') ? (v.text_en || v.text_ar) : (v.text_ar || v.text_en);
-      }
-    }
-    if (typeof calculateTotals === 'function') calculateTotals();
-  } catch (e) { console.error('promo banner:', e); }
-}
 document.addEventListener('DOMContentLoaded', () => applyLanguage(MCL_LANG));
 
 // ============= دليل المقاسات (SIZE CHART) =============
